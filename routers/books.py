@@ -6,8 +6,8 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 from template_config import templates
 from dependencies import get_db
-from models import Book, Genre, Author
-from auth_dependencies import require_admin
+from models import Book, Genre, Author, BorrowRecord
+from auth_dependencies import require_admin, get_optional_current_user
 
 router = APIRouter()
 
@@ -101,7 +101,7 @@ async def create_book(
     author_id: str = Form(""),
     author_name: str = Form(""),
     author_biography: str = Form(""),
-    is_available: str = Form("true"),
+    total_copies: str = Form("1"),
     cover_image: UploadFile = File(...),
     current_user = Depends(require_admin),
     db: Session = Depends(get_db)
@@ -167,12 +167,14 @@ async def create_book(
                 detail="Invalid author selection."
             )
 
-        # Validate availability selection.
-        if is_available not in {"true", "false"}:
+        # Validate total number of copies.
+        if not total_copies.isdigit() or int(total_copies) < 1:
             raise HTTPException(
                 status_code=400,
-                detail="Invalid availability value."
+                detail="Total copies must be at least 1."
             )
+
+        total_copies_value = int(total_copies)
 
         # Check whether the selected genre exists.
         genre = db.query(Genre).filter(
@@ -232,7 +234,8 @@ async def create_book(
             publisher=publisher.strip() or None,
             publication_year=publication_year_value,
             cover_image=image_filename,
-            is_available=(is_available == "true"),
+            total_copies=total_copies_value,
+            available_copies=total_copies_value,
             author_id=author.id,
             genre_id=genre.id
         )
@@ -263,14 +266,15 @@ async def create_book(
 
 
 
+# Display book details and the current user's borrowing status.
 @router.get("/{book_id}")
 def book_details(
     book_id: int,
     request: Request,
     next_url: str = "/books",
+    current_user=Depends(get_optional_current_user),
     db: Session = Depends(get_db)
 ):
-
     if not next_url.startswith("/") or next_url.startswith("//"):
         next_url = "/books"
 
@@ -282,12 +286,24 @@ def book_details(
             detail="Book not found"
         )
 
+    # Find an active borrowing record for the current user.
+    borrow_record = None
+
+    if current_user:
+        borrow_record = db.query(BorrowRecord).filter(
+            BorrowRecord.book_id == book_id,
+            BorrowRecord.user_id == current_user.id,
+            BorrowRecord.returned_at.is_(None)
+        ).first()
+
     return templates.TemplateResponse(
         name="details.html",
         request=request,
         context={
             "book": book,
-            "next_url": next_url
+            "next_url": next_url,
+            "current_user": current_user,
+            "borrow_record": borrow_record
         }
     )
 
@@ -338,7 +354,7 @@ async def update_book(
     publication_year: str = Form(""),
     genre_id: int = Form(...),
     author_id: int = Form(...),
-    is_available: str = Form("true"),
+    total_copies: str = Form(...),
     cover_image: UploadFile = File(None),
     current_user=Depends(require_admin),
     db: Session = Depends(get_db)
@@ -370,10 +386,23 @@ async def update_book(
                 detail="Invalid author or genre selection."
             )
 
-        if is_available not in {"true", "false"}:
+        # Validate total number of copies.
+        if not total_copies.isdigit() or int(total_copies) < 1:
             raise HTTPException(
                 status_code=400,
-                detail="Invalid availability value."
+                detail="Total copies must be at least 1."
+            )
+
+        new_total_copies = int(total_copies)
+
+        # Calculate the number of borrowed copies.
+        borrowed_copies = book.total_copies - book.available_copies
+
+        # Prevent reducing total copies below borrowed copies.
+        if new_total_copies < borrowed_copies:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Cannot reduce total copies below {borrowed_copies} because those copies are borrowed."
             )
 
         publication_year_value = None
@@ -438,7 +467,8 @@ async def update_book(
         book.publication_year = publication_year_value
         book.genre_id = genre.id
         book.author_id = author.id
-        book.is_available = (is_available == "true")
+        book.total_copies = new_total_copies
+        book.available_copies = new_total_copies - borrowed_copies
 
         if new_image_filename:
             book.cover_image = new_image_filename

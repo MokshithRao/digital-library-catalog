@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Borrowing Management | Digital Library Catalog{% endblock %}
+
+{% block content %}
+<section class="admin-page">
+    <p class="eyebrow">Catalog administration</p>
+    <h1>Borrowing Management</h1>
+
+    <ul class="admin-grid borrowing-stats">
+        <li class="admin-card">
+            <h3>Total Borrowings</h3>
+            <p class="borrowing-stat-value">{{ total_borrowings }}</p>
+        </li>
+
+        <li class="admin-card">
+            <h3>Currently Borrowed</h3>
+            <p class="borrowing-stat-value">{{ active_borrowings }}</p>
+        </li>
+
+        <li class="admin-card">
+            <h3>Returned Books</h3>
+            <p class="borrowing-stat-value">{{ returned_books }}</p>
+        </li>
+    </ul>
+
+    <div class="section-heading">
+        <h2>Borrowing Records</h2>
+    </div>
+
+    {% if borrow_records %}
+        <div class="borrowing-table-wrapper" role="region" aria-label="Borrowing records table" tabindex="0">
+            <table class="borrowing-table">
+                <thead>
+                    <tr>
+                        <th>Book</th>
+                        <th>Reader</th>
+                        <th>Email</th>
+                        <th>Borrowed Date</th>
+                        <th>Returned Date</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for record in borrow_records %}
+                        <tr>
+                            <td>{{ record.book.title }}</td>
+                            <td>{{ record.user.username }}</td>
+                            <td>{{ record.user.email }}</td>
+
+                            <td>
+                                {{ record.borrowed_at.strftime("%d %b %Y") if record.borrowed_at else "N/A" }}
+                            </td>
+
+                            <td>
+                                {{ record.returned_at.strftime("%d %b %Y") if record.returned_at else "Not returned" }}
+                            </td>
+
+                            <td>
+                                {% if record.returned_at %}
+                                    <span class="borrowing-status borrowing-status--returned">Returned</span>
+                                {% else %}
+                                    <span class="borrowing-status borrowing-status--active">Currently Borrowed</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p>No borrowing records found.</p>
+    {% endif %}
+
+    <a class="back-link" href="/admin/">← Back to Admin Dashboard</a>
+</section>
+{% endblock %}

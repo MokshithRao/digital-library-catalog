@@ -32,6 +32,21 @@
             <h3>Total Admins</h3>
             <p>{{ total_admins }}</p>
         </li>
+
+        <li class="admin-card">
+            <h3>Total Copies</h3>
+            <p>{{ total_copies }}</p>
+        </li>
+
+        <li class="admin-card">
+            <h3>Available Copies</h3>
+            <p>{{ available_copies }}</p>
+        </li>
+
+        <li class="admin-card">
+            <h3>Borrowed Copies</h3>
+            <p>{{ borrowed_copies }}</p>
+        </li>
     </ul>
 
     <div class="section-heading">
@@ -56,6 +71,15 @@
             <p>User administration</p>
             <a href="/admin/users" class="button">Manage Users</a>
         </li>
+
+
+        <li class="admin-card">
+            <h3>Borrowing Management</h3>
+            <p>View borrowing records, active borrowings and returned books.</p>
+            <a href="/borrow/admin" class="button">Manage Borrowings</a>
+        </li>
+
+        
     </ul>
 </section>
 {% endblock %}

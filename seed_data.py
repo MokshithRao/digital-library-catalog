@@ -349,7 +349,8 @@ def seed_database():
                 author=authors[data["author"]],
                 genre=genres[data["genre"]],
                 cover_image=data["cover_image"],
-                is_available=True
+                total_copies=1,
+                available_copies=1
             )
 
             db.add(book)

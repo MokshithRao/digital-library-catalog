@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}My Borrowed Books | Digital Library Catalog{% endblock %}
+
+{% block content %}
+<section class="borrowings-page">
+    <p class="eyebrow">Your library activity</p>
+    <h1>My Borrowed Books</h1>
+
+    {% if borrow_records %}
+        <div class="borrowings-list">
+            {% for record in borrow_records %}
+                <article class="borrowing-card">
+                    <h2>{{ record.book.title }}</h2>
+
+                    <p><strong>Author:</strong> {{ record.book.author.name }}</p>
+
+                    <p>
+                        <strong>Borrowed on:</strong>
+                        {{ record.borrowed_at.strftime("%d %b %Y") if record.borrowed_at else "Not available" }}
+                    </p>
+
+                    {% if record.returned_at %}
+                        <p>
+                            <strong>Returned on:</strong>
+                            {{ record.returned_at.strftime("%d %b %Y") }}
+                        </p>
+                        <p class="availability">Returned</p>
+                    {% else %}
+                        <p class="availability availability-unavailable">
+                            Currently Borrowed
+                        </p>
+
+                        <form action="/borrow/{{ record.book_id }}/return" method="POST">
+                            <button type="submit">Return Book</button>
+                        </form>
+                    {% endif %}
+
+                    <a href="/books/{{ record.book_id }}">View Book Details</a>
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p>You haven't borrowed any books yet.</p>
+        <a class="button" href="/books">Explore Books</a>
+    {% endif %}
+</section>
+{% endblock %}
