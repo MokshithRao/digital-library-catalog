@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Borrowing Management | Digital Library Catalog{% endblock %}
+
+{% block content %}
+<section class="admin-page">
+    <p class="eyebrow">Catalog administration</p>
+    <h1>Borrowing Management</h1>
+
+    <div class="admin-stats">
+        <div class="stat-card">
+            <h2>Total Borrowings</h2>
+            <p>{{ total_borrowings }}</p>
+        </div>
+
+        <div class="stat-card">
+            <h2>Currently Borrowed</h2>
+            <p>{{ active_borrowings }}</p>
+        </div>
+
+        <div class="stat-card">
+            <h2>Returned Books</h2>
+            <p>{{ returned_books }}</p>
+        </div>
+    </div>
+
+    <div class="section-heading">
+        <h2>Borrowing Records</h2>
+    </div>
+
+    {% if borrow_records %}
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Book</th>
+                        <th>Reader</th>
+                        <th>Email</th>
+                        <th>Borrowed Date</th>
+                        <th>Returned Date</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for record in borrow_records %}
+                        <tr>
+                            <td>{{ record.book.title }}</td>
+                            <td>{{ record.user.username }}</td>
+                            <td>{{ record.user.email }}</td>
+
+                            <td>
+                                {{ record.borrowed_at.strftime("%d %b %Y") if record.borrowed_at else "N/A" }}
+                            </td>
+
+                            <td>
+                                {{ record.returned_at.strftime("%d %b %Y") if record.returned_at else "Not returned" }}
+                            </td>
+
+                            <td>
+                                {% if record.returned_at %}
+                                    Returned
+                                {% else %}
+                                    Currently Borrowed
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p>No borrowing records found.</p>
+    {% endif %}
+
+    <a class="back-link" href="/admin/">← Back to Admin Dashboard</a>
+</section>
+{% endblock %}
