@@ -51,3 +51,33 @@ def require_admin(
             detail="Admin access required."
         )
     return current_user
+
+
+
+# Return the logged-in user if a valid session exists; otherwise return None.
+def get_optional_current_user(
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    session_token = request.cookies.get("session_token")
+
+    if not session_token:
+        return None
+
+    token_hash = hashlib.sha256(session_token.encode()).hexdigest()
+
+    user_session = db.query(UserSession).filter(
+        UserSession.token_hash == token_hash,
+        UserSession.revoked_at.is_(None),
+        UserSession.expires_at > datetime.utcnow()
+    ).first()
+
+    if not user_session:
+        return None
+
+    user = db.query(User).filter(
+        User.id == user_session.user_id,
+        User.is_active.is_(True)
+    ).first()
+
+    return user

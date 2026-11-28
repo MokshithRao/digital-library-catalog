@@ -16,13 +16,26 @@
         <h1>{{ book.title }}</h1>
         <p class="details-author">by {{ book.author.name }}</p>
 
-        <p class="availability {% if not book.is_available %}availability-unavailable{% endif %}">
-            {% if book.is_available %}
-                Available for borrowing
-            {% else %}
-                Currently unavailable
+        <!-- Borrowing controls for logged-in readers. -->
+        {% if current_user and current_user.role != "admin" %}
+
+            {% if borrow_record %}
+                <form action="/borrow/{{ book.id }}/return" method="POST">
+                    <button type="submit">Return Book</button>
+                </form>
+
+            {% elif book.available_copies > 0 %}
+                <form action="/borrow/{{ book.id }}/borrow" method="POST">
+                    <button type="submit">Borrow Book</button>
+                </form>
+
             {% endif %}
-        </p>
+
+        {% elif not current_user %}
+            <p>
+                <a href="/login">Log in</a> to borrow this book.
+            </p>
+        {% endif %}
 
         <p class="details-description">{{ book.description }}</p>
 

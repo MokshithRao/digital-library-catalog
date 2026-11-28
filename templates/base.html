@@ -19,7 +19,16 @@
             <a href="{{ url_for('home') }}" {% if request.url.path == "/" %}aria-current="page"{% endif %}>Home</a>
             <a href="{{ url_for('list_books') }}" {% if request.url.path.startswith("/books") or request.url.path.startswith("/genres") %}aria-current="page"{% endif %}>Books</a>
             {% if current_user and current_user.role == "admin" %}
-                <a href="/admin/" {% if request.url.path.startswith("/admin") %}aria-current="page"{% endif %}>Admin Dashboard</a>
+                <a href="/admin/" {% if request.url.path.startswith("/admin") %}aria-current="page"{% endif %}>
+                    Admin Dashboard
+                </a>
+            {% endif %}
+        
+            {% if current_user and current_user.role != "admin" %}
+                <a href="/borrow/my-borrowings"
+                {% if request.url.path == "/borrow/my-borrowings" %}aria-current="page"{% endif %}>
+                    My Borrowed Books
+                </a>
             {% endif %}
             <a href="{{ url_for('about') }}" {% if request.url.path == "/about" %}aria-current="page"{% endif %}>About</a>
             {% if current_user %}

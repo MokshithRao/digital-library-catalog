@@ -3,3 +3,4 @@ __pycache__/
 *.pyc
 .env
 digital_library.db
+digital_library_backup.db
