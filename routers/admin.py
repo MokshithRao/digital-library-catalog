@@ -8,6 +8,7 @@ from dependencies import get_db
 from template_config import templates
 from sqlalchemy.orm import Session
 from datetime import datetime
+from sqlalchemy import func
 
 
 router = APIRouter(prefix="/admin")
@@ -24,6 +25,12 @@ def admin_dashboard(
     total_users = db.query(User).count()
 
     total_admins = db.query(User).filter(User.role == 'admin').count()
+    # Calculate library inventory statistics.
+    total_copies = db.query(func.sum(Book.total_copies)).scalar() or 0
+
+    available_copies = db.query(func.sum(Book.available_copies)).scalar() or 0
+
+    borrowed_copies = total_copies - available_copies
 
     return templates.TemplateResponse(
         name="admin/dashboard.html",
@@ -33,7 +40,10 @@ def admin_dashboard(
             "total_books": total_books,
             "total_genres": total_genres,
             "total_users": total_users,
-            "total_admins": total_admins
+            "total_admins": total_admins,
+            "total_copies": total_copies,
+            "available_copies": available_copies,
+            "borrowed_copies": borrowed_copies
             }
     )
 
